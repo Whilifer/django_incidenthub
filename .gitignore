@@ -26,3 +26,7 @@ htmlcov/
 # OS
 .DS_Store
 Thumbs.db
+
+# SQLite database
+*.sqlite3
+*.db
