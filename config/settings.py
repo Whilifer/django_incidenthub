@@ -45,6 +45,16 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+
+    #для api
+
+    "rest_framework",
+    "django_filters",
+
+    #новые app
+
+    "users",
+    "incidents",
 ]
 
 MIDDLEWARE = [
@@ -133,3 +143,6 @@ STATIC_URL = "static/"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+#вместо стандартного auth.User, используется users.User
+AUTH_USER_MODEL = "users.User"
