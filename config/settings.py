@@ -11,14 +11,11 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
-from pathlib import Path
-
-
-
-load_dotenv() #загружает .env
+load_dotenv()  # загружает .env
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -28,7 +25,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-qdo9v8@03ys7)tk-nw%eij^3w7d&9frht8xiql&^y5ut(42g#l"
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]  # изменено. берется из .env
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -45,14 +42,10 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-
-    #для api
-
+    # для api
     "rest_framework",
     "django_filters",
-
-    #новые app
-
+    # новые app
     "users",
     "incidents",
 ]
@@ -90,8 +83,8 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = { 
-    #изменено с sqlite на posgresql
+DATABASES = {
+    # изменено с sqlite на posgresql
     "default": {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": os.getenv("DB_NAME"),
@@ -144,5 +137,16 @@ STATIC_URL = "static/"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-#вместо стандартного auth.User, используется users.User
+# вместо стандартного auth.User, используется users.User
 AUTH_USER_MODEL = "users.User"
+
+
+# аунтификация по jwt. api будет доступен только авторизованным пользователям
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+}

@@ -30,3 +30,6 @@ Thumbs.db
 # SQLite database
 *.sqlite3
 *.db
+
+.postman/
+postman/globals/
