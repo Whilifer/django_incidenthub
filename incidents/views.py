@@ -25,6 +25,8 @@ class IncidentViewSet(viewsets.ModelViewSet):
     serializer_class = IncidentSerializer
     permission_classes = [IsAuthenticated]
 
+    filterset_fields = ["status", "priority"]
+
     def perform_create(self, serializer):
         priority = serializer.validated_data.get(
             "priority",
