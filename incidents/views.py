@@ -20,7 +20,8 @@ class IncidentViewSet(viewsets.ModelViewSet):
     queryset = Incident.objects.select_related(
         "created_by",
         "assignee",
-    )
+    ).filter(is_deleted=False)
+
     serializer_class = IncidentSerializer
     permission_classes = [IsAuthenticated]
 
@@ -105,4 +106,6 @@ class IncidentViewSet(viewsets.ModelViewSet):
                 },
                 new_value=None,
             )
-            instance.delete()
+
+            instance.is_deleted = True
+            instance.save(update_fields=["is_deleted", "updated_at"])
