@@ -3,10 +3,13 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from .models import Incident, IncidentHistory
-from .serializers import IncidentSerializer
+from .permissions import IsAdminForDestroy
+from .serializers import IncidentHistorySerializer, IncidentSerializer
 
 SLA_HOURS = {
     Incident.Priority.LOW: 72,
@@ -17,15 +20,37 @@ SLA_HOURS = {
 
 
 class IncidentViewSet(viewsets.ModelViewSet):
-    queryset = Incident.objects.select_related(
-        "created_by",
-        "assignee",
-    ).filter(is_deleted=False)
+    def get_queryset(self):
+        queryset = Incident.objects.select_related(
+            "created_by",
+            "assignee",
+        )
+
+        if self.action != "history":
+            queryset = queryset.filter(is_deleted=False)
+
+        return queryset
 
     serializer_class = IncidentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [
+        IsAuthenticated,
+        IsAdminForDestroy,
+    ]
 
     filterset_fields = ["status", "priority"]
+
+    @action(detail=True, methods=["get"], url_path="history")
+    def history(self, request, pk=None):
+        incident = self.get_object()
+
+        history_entries = incident.history.select_related("actor").all()
+
+        serializer = IncidentHistorySerializer(
+            history_entries,
+            many=True,
+        )
+
+        return Response(serializer.data)
 
     def perform_create(self, serializer):
         priority = serializer.validated_data.get(
