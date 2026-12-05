@@ -8,6 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import Incident, IncidentHistory
+from .pagination import IncidentPagination
 from .permissions import IsAdminForDestroy
 from .serializers import IncidentHistorySerializer, IncidentSerializer
 
@@ -29,13 +30,15 @@ class IncidentViewSet(viewsets.ModelViewSet):
         if self.action != "history":
             queryset = queryset.filter(is_deleted=False)
 
-        return queryset
+        return queryset.order_by("-created_at", "-id")
 
     serializer_class = IncidentSerializer
     permission_classes = [
         IsAuthenticated,
         IsAdminForDestroy,
     ]
+
+    pagination_class = IncidentPagination
 
     filterset_fields = ["status", "priority"]
 
