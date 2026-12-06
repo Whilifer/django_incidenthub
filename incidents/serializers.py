@@ -32,6 +32,21 @@ class IncidentSerializer(serializers.ModelSerializer):
             "updated_at",
         )
 
+    def validate(self, attrs):
+        request = self.context.get("request")
+
+        if (
+            self.instance is not None
+            and request.user.role == User.Role.OPERATOR
+            and "priority" in attrs
+            and attrs["priority"] != self.instance.priority
+        ):
+            raise serializers.ValidationError(
+                {"priority": "Only ADMIN can change incident priority."}
+            )
+
+        return attrs
+
 
 class IncidentHistorySerializer(serializers.ModelSerializer):
     actor = serializers.ReadOnlyField(source="actor.username")
