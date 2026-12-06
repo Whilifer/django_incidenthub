@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from users.models import User
+
 from .models import Incident, IncidentHistory
 
 
@@ -45,3 +47,13 @@ class IncidentHistorySerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = fields
+
+
+class IncidentAssignmentSerializer(serializers.Serializer):
+    assignee = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(
+            role=User.Role.OPERATOR,
+            is_active=True,
+        ),
+        allow_null=True,
+    )

@@ -1,16 +1,23 @@
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from users.models import User
+
 from .models import Incident, IncidentHistory
 from .pagination import IncidentPagination
-from .permissions import IsAdminForDestroy
-from .serializers import IncidentHistorySerializer, IncidentSerializer
+from .permissions import IncidentAccessPermission
+from .serializers import (
+    IncidentAssignmentSerializer,
+    IncidentHistorySerializer,
+    IncidentSerializer,
+)
 
 SLA_HOURS = {
     Incident.Priority.LOW: 72,
@@ -25,17 +32,25 @@ class IncidentViewSet(viewsets.ModelViewSet):
         queryset = Incident.objects.select_related(
             "created_by",
             "assignee",
-        )
+        ).order_by("-created_at", "-id")
 
         if self.action != "history":
             queryset = queryset.filter(is_deleted=False)
 
-        return queryset.order_by("-created_at", "-id")
+        user = self.request.user
+
+        if not user.is_authenticated:
+            return queryset.none()
+
+        if user.role != User.Role.ADMIN:
+            queryset = queryset.filter(Q(created_by=user) | Q(assignee=user))
+
+        return queryset
 
     serializer_class = IncidentSerializer
     permission_classes = [
         IsAuthenticated,
-        IsAdminForDestroy,
+        IncidentAccessPermission,
     ]
 
     pagination_class = IncidentPagination
@@ -139,3 +154,36 @@ class IncidentViewSet(viewsets.ModelViewSet):
 
             instance.is_deleted = True
             instance.save(update_fields=["is_deleted", "updated_at"])
+
+    @action(detail=True, methods=["patch"], url_path="assign")
+    def assign(self, request, pk=None):
+        incident = self.get_object()
+
+        serializer = IncidentAssignmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        new_assignee = serializer.validated_data["assignee"]
+        old_assignee = incident.assignee
+
+        if old_assignee == new_assignee:
+            return Response(self.get_serializer(incident).data)
+
+        with transaction.atomic():
+            incident.assignee = new_assignee
+            incident.save(update_fields=["assignee", "updated_at"])
+
+            action_name = "UNASSIGNED" if new_assignee is None else "ASSIGNED"
+
+            IncidentHistory.objects.create(
+                incident=incident,
+                actor=request.user,
+                action=action_name,
+                old_value={
+                    "assignee": old_assignee.username if old_assignee else None,
+                },
+                new_value={
+                    "assignee": new_assignee.username if new_assignee else None,
+                },
+            )
+
+        return Response(self.get_serializer(incident).data)
