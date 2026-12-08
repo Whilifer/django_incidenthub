@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     # новые app
     "users",
     "incidents",
+    "notifications",
 ]
 
 MIDDLEWARE = [
@@ -165,3 +166,7 @@ CELERY_RESULT_SERIALIZER = "json"
 
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_TRACK_STARTED = True
+
+
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = "incidenthub@localhost"
