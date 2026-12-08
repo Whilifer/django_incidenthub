@@ -8,6 +8,11 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from notifications.tasks import (
+    send_incident_assigned_notification,
+    send_incident_created_notification,
+    send_incident_resolved_notification,
+)
 from users.models import User
 
 from .models import Incident, IncidentHistory
@@ -96,6 +101,10 @@ class IncidentViewSet(viewsets.ModelViewSet):
                 },
             )
 
+            transaction.on_commit(
+                lambda: send_incident_created_notification.delay(str(incident.id))
+            )
+
     def perform_update(self, serializer):
         old_data = {
             "title": serializer.instance.title,
@@ -137,6 +146,16 @@ class IncidentViewSet(viewsets.ModelViewSet):
                     old_value={key: value["old"] for key, value in changes.items()},
                     new_value={key: value["new"] for key, value in changes.items()},
                 )
+
+                if (
+                    old_data["status"] != incident.status
+                    and incident.status == Incident.Status.RESOLVED
+                ):
+                    incident_id = str(incident.id)
+
+                    transaction.on_commit(
+                        lambda: send_incident_resolved_notification.delay(incident_id)
+                    )
 
     def perform_destroy(self, instance):
         with transaction.atomic():
@@ -185,5 +204,16 @@ class IncidentViewSet(viewsets.ModelViewSet):
                     "assignee": new_assignee.username if new_assignee else None,
                 },
             )
+
+            if new_assignee is not None:
+                incident_id = str(incident.id)
+                assignee_id = str(new_assignee.id)
+
+                transaction.on_commit(
+                    lambda: send_incident_assigned_notification.delay(
+                        incident_id,
+                        assignee_id,
+                    )
+                )
 
         return Response(self.get_serializer(incident).data)
