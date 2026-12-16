@@ -2,6 +2,7 @@ from smtplib import SMTPException
 from unittest.mock import patch
 
 import pytest
+from celery.exceptions import Retry
 
 from incidents.models import Incident
 from notifications.tasks import (
@@ -146,3 +147,24 @@ def test_notification_tasks_have_retry_policy(task):
     assert task.retry_kwargs["max_retries"] == 3
     assert task.retry_backoff is True
     assert task.retry_jitter is True
+
+
+@pytest.mark.django_db
+def test_created_notification_retries_on_smtp_error(
+    notification_incident,
+    notification_admin,
+):
+    with patch(
+        "notifications.tasks.send_mail",
+        side_effect=SMTPException("SMTP unavailable"),
+    ):
+        with patch.object(
+            send_incident_created_notification,
+            "retry",
+            side_effect=Retry("Retry scheduled"),
+        ) as mock_retry:
+            with pytest.raises(Retry):
+                send_incident_created_notification.run(str(notification_incident.id))
+
+    mock_retry.assert_called_once()
+    assert mock_retry.call_args.kwargs["max_retries"] == 3
