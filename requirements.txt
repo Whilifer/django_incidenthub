@@ -14,6 +14,7 @@ django-filter==26.2
 djangorestframework==3.18.3
 djangorestframework_simplejwt==5.5.1
 filelock==4.3.2
+gunicorn==27.0.1
 identify==2.6.20
 iniconfig==2.3.1
 kombu==5.7.0
@@ -42,3 +43,4 @@ tzlocal==5.4.5
 vine==5.1.0
 virtualenv==21.15.14
 wcwidth==0.9.6
+whitenoise==6.12.0
