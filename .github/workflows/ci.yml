@@ -67,3 +67,20 @@ jobs:
 
       - name: Run tests
         run: pytest -v
+
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Validate Docker Compose configuration
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+
+      - name: Build Docker image
+        run: docker build --tag incidenthub:ci .
